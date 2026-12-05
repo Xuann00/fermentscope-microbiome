@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FermentScope · 发酵食品微生物组分析助手</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">FS</div>
+    <div><div class="eyebrow">FERMENTATION MICROBIOME</div><h1>发酵食品微生物组分析助手</h1></div>
+    <div class="header-note"><span class="status-dot"></span>本地小实验室</div>
+  </header>
+  <main class="shell">
+    <section class="intro-band">
+      <div><span class="kicker">今天也来看看菌群在做什么</span><h2>把发酵罐里的小世界，<br>画成一张好懂的图。</h2><p>载入示例数据或上传自己的微生物丰度表，轻松看看谁在变多、谁和谁更像。</p></div>
+      <img class="mascot" src="/assets/fermentation-mascot.svg" alt="装着活泼微生物的发酵小罐">
+      <div class="scope-note"><strong>小小提示</strong><br>这是一个教学和探索性分析工具，不替代食品安全检测，也不做疾病诊断。</div>
+    </section>
+
+    <section class="control-panel">
+      <div class="panel-heading"><div><span class="section-label">01 / DATA</span><h3>选择数据来源</h3></div><button id="demoButton" class="primary-button">载入示例数据</button></div>
+      <div class="upload-grid">
+        <label class="upload-box"><span class="upload-title">微生物丰度表 <em>必需</em></span><span class="upload-desc">CSV：第一列为微生物名称，后续列为样品</span><input id="abundanceFile" type="file" accept=".csv,text/csv"><span id="abundanceName" class="file-name">未选择文件</span></label>
+        <label class="upload-box"><span class="upload-title">样品信息表 <em>可选</em></span><span class="upload-desc">CSV：sample、group、food、temperature_c 等字段</span><input id="metadataFile" type="file" accept=".csv,text/csv"><span id="metadataName" class="file-name">未选择文件</span></label>
+      </div>
+      <div class="action-row"><span id="status" class="status">等待数据载入</span><button id="analyzeButton" class="primary-button" disabled>开始分析 <span>→</span></button></div>
+    </section>
+
+    <section id="results" class="results hidden">
+      <div class="section-head"><div><span class="section-label">02 / OVERVIEW</span><h3>分析概览</h3></div><span id="groupBadge" class="badge"></span></div>
+      <div id="metricGrid" class="metric-grid"></div>
+
+      <div class="chart-grid">
+        <article class="chart-card wide"><div class="card-title"><div><span class="chart-index">A</span><h4>主要微生物组成</h4></div><span>平均相对丰度</span></div><div id="abundanceChart" class="bar-chart"></div></article>
+        <article class="chart-card"><div class="card-title"><div><span class="chart-index">B</span><h4>样品 Shannon 多样性</h4></div><span>H′</span></div><div id="diversityChart" class="column-chart"></div></article>
+      </div>
+
+      <div class="chart-grid lower"><article class="chart-card wide"><div class="card-title"><div><span class="chart-index">C</span><h4>样品群落差异</h4></div><span id="pcoaAxis">Bray-Curtis · PCoA</span></div><div id="pcoaChart" class="pcoa-chart"></div></article><article class="chart-card"><div class="card-title"><div><span class="chart-index">D</span><h4>样品明细</h4></div></div><div id="sampleTable" class="table-wrap"></div></article></div>
+
+      <div class="method-strip"><div><span class="section-label">METHOD NOTE</span><h4>本次分析做了什么</h4></div><p>对每个样品进行总量归一化，计算 Shannon 指数；使用 Bray-Curtis 距离衡量样品组成差异，并通过 PCoA 将距离关系投影到二维平面。结果适合探索性比较，不能替代实验设计和统计检验。</p></div>
+    </section>
+  </main>
+  <footer>FermentScope 0.1 · 教学项目 · 数据仅在本机处理</footer>
+  <script src="/app.js"></script>
+</body>
+</html>

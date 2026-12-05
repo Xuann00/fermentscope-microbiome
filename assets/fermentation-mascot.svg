@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 360" role="img" aria-labelledby="title desc">
+  <title id="title">Fermentation jar with friendly microbes</title>
+  <desc id="desc">A playful mint and coral fermentation jar with tiny microorganism characters.</desc>
+  <path d="M80 297c42 19 212 23 260-3 8-4 10 11 1 17-52 35-221 34-270 1-8-5 0-19 9-15Z" fill="#d9f0df"/>
+  <circle cx="327" cy="82" r="27" fill="#f4c75e"/><path d="M321 82h12M327 76v12" stroke="#27302d" stroke-width="3" stroke-linecap="round"/>
+  <path d="M111 104h198l-13 48c25 20 40 52 40 88v21c0 16-13 29-29 29H113c-16 0-29-13-29-29v-21c0-36 15-68 40-88l-13-48Z" fill="#fffdf8" stroke="#27302d" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M111 104h198l-7 27H118l-7-27Z" fill="#ef805b" stroke="#27302d" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M125 152c-19 17-30 43-30 72v37c0 12 10 22 22 22h186c12 0 22-10 22-22v-37c0-29-11-55-30-72" fill="#e2f3e7"/>
+  <path d="M96 223c32-18 50 18 82 0s50 18 82 0 43 13 64 2v36c0 12-10 22-22 22H117c-12 0-22-10-22-22v-38Z" fill="#f3b8a1"/><path d="M96 223c32-18 50 18 82 0s50 18 82 0 43 13 64 2" fill="none" stroke="#27302d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M152 85c-10-14-7-28 5-34M211 82c-7-17 1-31 15-37M270 84c-1-14 7-22 19-26" fill="none" stroke="#397b67" stroke-width="5" stroke-linecap="round"/>
+  <g transform="translate(151 186) rotate(-14)"><rect x="-24" y="-19" width="48" height="38" rx="19" fill="#f4c75e" stroke="#27302d" stroke-width="4"/><path d="M-13-24l-4-10m31 12 7-9" stroke="#27302d" stroke-width="3" stroke-linecap="round"/><circle cx="-7" cy="-2" r="2.5" fill="#27302d"/><circle cx="8" cy="-2" r="2.5" fill="#27302d"/><path d="M-5 8q5 5 10 0" fill="none" stroke="#27302d" stroke-width="2.5" stroke-linecap="round"/></g>
+  <g transform="translate(254 185) rotate(13)"><circle r="25" fill="#ef805b" stroke="#27302d" stroke-width="4"/><path d="M-19-15l-10-7m48 7 10-7M-22 8l-11 4m44-4 11 4" stroke="#27302d" stroke-width="3" stroke-linecap="round"/><circle cx="-8" cy="-3" r="2.5" fill="#27302d"/><circle cx="8" cy="-3" r="2.5" fill="#27302d"/><path d="M-6 8q6 6 12 0" fill="none" stroke="#27302d" stroke-width="2.5" stroke-linecap="round"/></g>
+  <g transform="translate(194 251)"><circle r="19" fill="#91c9ad" stroke="#27302d" stroke-width="4"/><circle cx="-6" cy="-2" r="2" fill="#27302d"/><circle cx="6" cy="-2" r="2" fill="#27302d"/><path d="M-4 6q4 4 8 0" fill="none" stroke="#27302d" stroke-width="2" stroke-linecap="round"/></g>
+  <circle cx="73" cy="121" r="7" fill="#ef805b"/><circle cx="350" cy="164" r="6" fill="#397b67"/><circle cx="342" cy="111" r="4" fill="#80618c"/>
+  <path d="m61 181 7-12 7 12h-14Zm296 62 5-9 5 9h-10Z" fill="#f4c75e" stroke="#27302d" stroke-width="2" stroke-linejoin="round"/><path d="M54 85c6-9 12-9 18 0m-9-9v18" fill="none" stroke="#ef805b" stroke-width="3" stroke-linecap="round"/>
+</svg>
