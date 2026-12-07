@@ -1,0 +1,9 @@
+microbe,Hist_B1_A,Hist_B1_B,Hist_B2_A,Hist_B2_B,Hist_B3_A,Hist_B3_B
+Archaea: Euryarchaeota,0,0,0,0,0,0
+Archaea: Unassigned,0,0,0,0,0,0
+Bacteria: Bacteroidetes,1,2,2,1,1,2
+Bacteria: Cyanobacteria,1,1,2,1,1,2
+Bacteria: Firmicutes,510,495,470,490,525,500
+Bacteria: Proteobacteria,70,80,90,85,65,75
+Bacteria: Unassigned,12,14,15,13,10,12
+Other,20,18,22,20,17,19

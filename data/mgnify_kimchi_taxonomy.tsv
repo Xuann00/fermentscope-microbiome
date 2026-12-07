@@ -1,0 +1,21 @@
+#SampleID	SRS211737_G	SRS211738_G	SRS211739_G	SRS211740_G	SRS211741_G	SRS211742_G	SRS211743_G	SRS211744_G	SRS211745_G	SRS211746_G
+Root	2	2	2	10	1	5	9	39	21	9
+Root;k__Archaea	0	0	0	1	0	1	0	0	2	0
+Root;k__Archaea;p__Euryarchaeota	0	0	0	0	0	0	0	1	0	0
+Root;k__Bacteria	5	10	12	29	8	42	64	208	93	33
+Root;k__Bacteria;p__Bacteroidetes;c__Flavobacteriia;o__Flavobacteriales;f__Flavobacteriaceae	0	0	1	0	0	0	0	0	0	0
+Root;k__Bacteria;p__Cyanobacteria;c__Chloroplast;o__Streptophyta;f__	3	5	1	1	0	3	0	2	1	0
+Root;k__Bacteria;p__Firmicutes	0	0	0	1	0	1	2	13	2	2
+Root;k__Bacteria;p__Firmicutes;c__Bacilli	0	0	0	0	1	1	6	9	7	1
+Root;k__Bacteria;p__Firmicutes;c__Bacilli;o__Lactobacillales	0	0	1	1	2	9	19	50	19	8
+Root;k__Bacteria;p__Firmicutes;c__Bacilli;o__Lactobacillales;f__	0	0	4	0	9	8	23	105	34	16
+Root;k__Bacteria;p__Firmicutes;c__Bacilli;o__Lactobacillales;f__Lactobacillaceae	0	0	0	0	0	1	1	3	1	0
+Root;k__Bacteria;p__Firmicutes;c__Bacilli;o__Lactobacillales;f__Leuconostocaceae	1	5	20	53	17	88	79	255	141	56
+Root;k__Bacteria;p__Proteobacteria	0	0	1	1	0	0	0	0	1	1
+Root;k__Bacteria;p__Proteobacteria;c__Alphaproteobacteria;o__Rickettsiales;f__mitochondria	0	0	1	0	1	9	6	25	17	4
+Root;k__Bacteria;p__Proteobacteria;c__Alphaproteobacteria;o__Sphingomonadales;f__Sphingomonadaceae	1	0	0	0	0	0	0	0	0	0
+Root;k__Bacteria;p__Proteobacteria;c__Gammaproteobacteria	0	1	0	0	0	0	0	1	1	0
+Root;k__Bacteria;p__Proteobacteria;c__Gammaproteobacteria;o__Enterobacteriales;f__Enterobacteriaceae	0	0	0	0	0	0	0	1	0	0
+Root;k__Bacteria;p__Proteobacteria;c__Gammaproteobacteria;o__Pseudomonadales;f__Moraxellaceae	0	0	1	0	0	0	0	0	1	0
+Root;k__Bacteria;p__Proteobacteria;c__Gammaproteobacteria;o__Vibrionales;f__Vibrionaceae	0	0	0	0	0	0	0	0	1	0
+

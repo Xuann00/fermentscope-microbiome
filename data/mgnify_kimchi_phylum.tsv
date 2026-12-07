@@ -1,0 +1,9 @@
+kingdom	phylum	SRS211737_G	SRS211738_G	SRS211739_G	SRS211740_G	SRS211741_G	SRS211742_G	SRS211743_G	SRS211744_G	SRS211745_G	SRS211746_G
+Archaea	Euryarchaeota	0	0	0	0	0	0	0	1	0	0
+Archaea	Unassigned	0	0	0	1	0	1	0	0	2	0
+Bacteria	Bacteroidetes	0	0	1	0	0	0	0	0	0	0
+Bacteria	Cyanobacteria	3	5	1	1	0	3	0	2	1	0
+Bacteria	Firmicutes	1	5	25	55	29	108	130	435	204	83
+Bacteria	Proteobacteria	1	1	3	1	1	9	6	27	21	5
+Bacteria	Unassigned	5	10	12	29	8	42	64	208	93	33
+Unassigned	Unassigned	2	2	2	10	1	5	9	39	21	9

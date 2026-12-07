@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import io
 import math
-from collections import defaultdict
 
 
 def _read_csv(text: str):
@@ -44,6 +43,9 @@ def parse_abundance(text: str):
         raise ValueError("丰度表中没有微生物记录")
     if len(set(microbes)) != len(microbes) or any(not microbe for microbe in microbes):
         raise ValueError("微生物名称必须存在且不能重复")
+    empty_samples = [samples[index] for index in range(len(samples)) if sum(row[index] for row in values) == 0]
+    if empty_samples:
+        raise ValueError(f"以下样品总丰度为 0，无法分析: {', '.join(empty_samples)}")
     return samples, microbes, values
 
 
@@ -204,4 +206,98 @@ def analyze_dataset(abundance_text: str, metadata_text: str):
             "microbe_count": len(microbes),
             "groups": sorted({metadata[sample].get("group", "未分组") for sample in samples}),
         },
+    }
+
+
+def compare_batches(reference_abundance: str, reference_metadata: str,
+                    target_abundance: str, target_metadata: str):
+    """Compare target samples with a reference profile without asserting safety."""
+    ref_samples, ref_taxa, ref_values = parse_abundance(reference_abundance)
+    ref_meta = parse_metadata(reference_metadata, ref_samples)
+    target_samples, target_taxa, target_values = parse_abundance(target_abundance)
+    target_meta = parse_metadata(target_metadata, target_samples)
+
+    taxa = sorted(set(ref_taxa) | set(target_taxa))
+    ref_index = {taxon: index for index, taxon in enumerate(ref_taxa)}
+    target_index = {taxon: index for index, taxon in enumerate(target_taxa)}
+
+    def profiles(samples, values, index):
+        rows = []
+        for sample_index, _sample in enumerate(samples):
+            vector = [values[index[taxon]][sample_index] if taxon in index else 0 for taxon in taxa]
+            total = sum(vector)
+            rows.append([value / total * 100 for value in vector])
+        return rows
+
+    ref_profiles = profiles(ref_samples, ref_values, ref_index)
+    target_profiles = profiles(target_samples, target_values, target_index)
+    centroid = [sum(profile[index] for profile in ref_profiles) / len(ref_profiles) for index in range(len(taxa))]
+    centroid_total = sum(centroid)
+    centroid = [value / centroid_total * 100 for value in centroid] if centroid_total else centroid
+
+    batch_ids = sorted({meta.get("batch_id", "").strip() for meta in ref_meta.values() if meta.get("batch_id", "").strip()})
+    independent_batches = len(batch_ids)
+    reference_foods = {meta.get("food", "").strip().casefold() for meta in ref_meta.values() if meta.get("food", "").strip()}
+    target_foods = {meta.get("food", "").strip().casefold() for meta in target_meta.values() if meta.get("food", "").strip()}
+    food_mismatch = bool(reference_foods and target_foods and not reference_foods.intersection(target_foods))
+
+    baseline_distances = []
+    if independent_batches >= 3:
+        batch_profiles = []
+        for batch_id in batch_ids:
+            members = [ref_profiles[index] for index, sample in enumerate(ref_samples)
+                       if ref_meta[sample].get("batch_id", "").strip() == batch_id]
+            batch_profiles.append([sum(profile[index] for profile in members) / len(members) for index in range(len(taxa))])
+        for index, profile in enumerate(batch_profiles):
+            others = [item for other_index, item in enumerate(batch_profiles) if other_index != index]
+            other_centroid = [sum(item[taxon_index] for item in others) / len(others) for taxon_index in range(len(taxa))]
+            baseline_distances.append(bray_curtis(profile, other_centroid))
+        baseline_distances.sort()
+
+    comparisons = []
+    for sample, profile in zip(target_samples, target_profiles):
+        distance = bray_curtis(profile, centroid)
+        status = "参考不足，暂不判断"
+        if baseline_distances:
+            median = baseline_distances[len(baseline_distances) // 2]
+            deviations = sorted(abs(item - median) for item in baseline_distances)
+            mad = deviations[len(deviations) // 2] or 0.02
+            if distance <= median + 2 * mad:
+                status = "接近所选参考"
+            elif distance <= median + 4 * mad:
+                status = "部分偏离，建议复核"
+            else:
+                status = "明显偏离，建议复核"
+        deltas = [{"taxon": taxon, "target_percent": round(profile[index], 4),
+                   "reference_percent": round(centroid[index], 4),
+                   "difference_pp": round(profile[index] - centroid[index], 4)}
+                  for index, taxon in enumerate(taxa)]
+        deltas.sort(key=lambda item: abs(item["difference_pp"]), reverse=True)
+        comparisons.append({
+            "sample": sample,
+            "group": target_meta[sample].get("group", "未分组"),
+            "bray_curtis_to_reference_mean": round(distance, 4),
+            "relative_status": status,
+            "shannon": round(shannon(profile), 4),
+            "reference_shannon_mean": round(sum(shannon(item) for item in ref_profiles) / len(ref_profiles), 4),
+            "largest_differences": deltas[:8],
+        })
+
+    return {
+        "reference_sample_count": len(ref_samples),
+        "target_sample_count": len(target_samples),
+        "taxa_count": len(taxa),
+        "independent_reference_batches": independent_batches,
+        "reference_profile": [{"taxon": taxon, "mean_percent": round(centroid[index], 4)}
+                              for index, taxon in enumerate(taxa)],
+        "comparisons": comparisons,
+        "warnings": [
+            "结果表示与所选参考群落组成的相对差异，不是食品安全、质量合格或异常诊断。",
+            "参考数据不足 3 个独立批次，无法估计可靠的批次间变异范围；结果仅用于探索。"
+            if independent_batches < 3 else
+            "已识别至少 3 个独立参考批次，但当前版本未建立经验证的异常阈值；请结合实验设计解读。",
+            "参考与待比较样品的 food 元数据不一致，比较可能不适用。" if food_mismatch else "",
+        ],
+        "method": "各样品按总丰度归一化为相对丰度；计算待比较样品与参考样品平均组成之间的 Bray-Curtis 距离，以及分类单元相对丰度差（百分点）。",
+        "status_method": "当参考中至少有 3 个独立 batch_id 时，以各历史批次到其余批次均值的距离分布（中位数与 MAD）生成探索性相对偏离提示；否则不判断。",
     }
