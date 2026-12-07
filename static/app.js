@@ -2,6 +2,13 @@ const state = { abundance: '', metadata: '', referenceAbundance: '', referenceMe
 const $ = (id) => document.getElementById(id);
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
 const pageNames = { home: '首页', data: '数据工作台', analysis: '分析结果', report: '报告预览' };
+const guideSteps = [
+  { icon: '👋', title: '这里不是检测食品合不合格', text: '它帮助你把“以前做完的微生物组数据”和“这次的新批次”放在一起，观察菌群组成与多样性变化。' },
+  { icon: '🗂️', title: '第一份：以前做完的数据', text: '它是参考基准。你可以选择权威论文、演示历史数据，或者上传实验室自己积累的丰度表和样品信息。' },
+  { icon: '🧪', title: '第二份：这次要分析的数据', text: '上传本次实验的分类丰度表；样品信息表可以补充食品类型、批次编号和发酵天数。系统不直接处理原始 FASTQ。' },
+  { icon: '📄', title: '分析之后，先看结果再看报告', text: '“分析”页展示距离、菌群变化和多样性；“报告”页可直接预览，并通过打印功能保存为 PDF。偏离提醒不是食品安全结论。' }
+];
+let guideIndex = 0;
 
 function showPage(page) {
   if (!pageNames[page]) return;
@@ -15,6 +22,29 @@ function showPage(page) {
 function setStatus(message, error = false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
+}
+
+function renderGuide() {
+  const step = guideSteps[guideIndex];
+  $('guideIcon').textContent = step.icon; $('onboardingTitle').textContent = step.title; $('guideText').textContent = step.text;
+  $('guideStepLabel').textContent = `第一次使用 · ${guideIndex + 1}/${guideSteps.length}`;
+  $('guideDots').innerHTML = guideSteps.map((_, index) => `<i class="${index === guideIndex ? 'active' : ''}"></i>`).join('');
+  $('previousGuideButton').disabled = guideIndex === 0;
+  $('nextGuideButton').textContent = guideIndex === guideSteps.length - 1 ? '开始使用' : '下一步';
+}
+
+function openGuide() {
+  guideIndex = 0; renderGuide(); $('onboarding').classList.remove('hidden'); document.body.classList.add('modal-open');
+}
+
+function closeGuide(completed = false) {
+  if (completed && $('rememberGuide').checked) localStorage.setItem('fermentscope_onboarding_seen', '1');
+  $('onboarding').classList.add('hidden'); document.body.classList.remove('modal-open');
+}
+
+function nextGuide() {
+  if (guideIndex < guideSteps.length - 1) { guideIndex += 1; renderGuide(); return; }
+  closeGuide(true); showPage('data');
 }
 
 function updateReadyState() {
@@ -170,9 +200,11 @@ $('exportButton').addEventListener('click', exportJSON); $('printButton').addEve
 $('abundanceTemplateButton').addEventListener('click', () => downloadText('abundance_template.csv', 'microbe,Sample_1,Sample_2\nLactobacillus,4200,3900\nLeuconostoc,850,930\n'));
 $('metadataTemplateButton').addEventListener('click', () => downloadText('metadata_template.csv', 'sample,group,food,batch_id,fermentation_day\nSample_1,Test,Kimchi,Batch_01,7\nSample_2,Test,Kimchi,Batch_01,7\n'));
 $('brandHome').addEventListener('click', () => showPage('home'));
+$('guideButton').addEventListener('click', openGuide); $('skipGuideButton').addEventListener('click', () => closeGuide(true)); $('nextGuideButton').addEventListener('click', nextGuide); $('previousGuideButton').addEventListener('click', () => { if (guideIndex > 0) { guideIndex -= 1; renderGuide(); } });
 document.querySelectorAll('[data-page-target]').forEach((button) => button.addEventListener('click', () => showPage(button.dataset.pageTarget)));
 document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => showPage(button.dataset.go)));
 document.querySelectorAll('.detail-tab').forEach((tab) => tab.addEventListener('click', () => { document.querySelectorAll('.detail-tab').forEach((item) => item.classList.toggle('active', item === tab)); document.querySelectorAll('.detail-view').forEach((view) => view.classList.toggle('active', view.dataset.view === tab.dataset.detail)); }));
 document.querySelector('.details-panel').addEventListener('toggle', (event) => { $('detailsToggle').textContent = event.target.open ? '收起' : '展开'; });
 
 updateReadyState(); showPage('home');
+if (!localStorage.getItem('fermentscope_onboarding_seen')) openGuide();

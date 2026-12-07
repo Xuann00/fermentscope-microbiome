@@ -11,7 +11,7 @@
   <div class="app-shell">
     <header class="app-header">
       <button id="brandHome" class="brand-lockup brand-button" type="button"><span class="brand-mark">菌</span><span><strong>菌菌日记</strong><small id="pageLabel">首页</small></span></button>
-      <span class="local-pill"><i></i> 本地运行</span>
+      <div class="header-actions"><button id="guideButton" class="guide-button" type="button" aria-label="查看使用引导">?</button><span class="local-pill"><i></i> 本地运行</span></div>
     </header>
 
     <main class="page-stage">
@@ -102,6 +102,20 @@
     <button class="nav-link" data-page-target="analysis" type="button"><span>⌁</span><b>分析</b></button>
     <button class="nav-link" data-page-target="report" type="button"><span>▤</span><b>报告</b></button>
   </nav>
+
+  <div id="onboarding" class="onboarding hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="onboarding-backdrop"></div>
+    <section class="onboarding-card">
+      <button id="skipGuideButton" class="onboarding-skip" type="button">跳过</button>
+      <div class="guide-visual" aria-hidden="true"><span id="guideIcon">👋</span><i></i><i></i><i></i></div>
+      <span id="guideStepLabel" class="eyebrow">第一次使用 · 1/4</span>
+      <h2 id="onboardingTitle">这里不是检测食品合不合格</h2>
+      <p id="guideText">它帮助你把“以前做完的微生物组数据”和“这次的新批次”放在一起，观察菌群组成与多样性变化。</p>
+      <div id="guideDots" class="guide-dots" aria-label="引导进度"></div>
+      <div class="guide-actions"><button id="previousGuideButton" class="guide-previous" type="button">上一步</button><button id="nextGuideButton" class="guide-next" type="button">下一步</button></div>
+      <label class="guide-memory"><input id="rememberGuide" type="checkbox" checked> 完成后不再自动显示</label>
+    </section>
+  </div>
   <script src="/app.js"></script>
 </body>
 </html>
