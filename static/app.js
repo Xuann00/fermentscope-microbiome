@@ -159,6 +159,25 @@ async function quickDemo() {
   setStatus('完整演示已经准备好，点击“开始分析”即可');
 }
 
+async function discoverPublicData(query) {
+  const keyword = query.trim(); if (keyword.length < 2) { $('discoveryStatus').textContent = '请输入至少 2 个字符。'; return; }
+  $('discoveryButton').disabled = true; $('discoveryStatus').textContent = `正在从 MGnify 和 Europe PMC 搜索“${keyword}”…`;
+  try {
+    const response = await fetch(`/api/discover?query=${encodeURIComponent(keyword)}`); const data = await response.json();
+    if (!response.ok || data.error) throw new Error(data.error || '公开平台搜索失败');
+    renderDiscovery(data); $('discoveryResults').classList.remove('hidden');
+    $('discoveryStatus').textContent = data.warnings.length ? `搜索已完成；${data.warnings.join('；')}` : `找到 ${data.studies.length} 个数据项目和 ${data.papers.length} 篇论文。`;
+  } catch (error) { $('discoveryStatus').textContent = `${error.message}。请稍后再试，或使用内置基准。`; }
+  finally { $('discoveryButton').disabled = false; }
+}
+
+function renderDiscovery(data) {
+  $('studyCount').textContent = data.studies.length; $('paperCount').textContent = data.papers.length;
+  $('studyResults').innerHTML = data.studies.length ? data.studies.map((item) => `<article class="search-result"><div class="result-heading"><span class="result-kind ${item.direct_import ? 'importable' : 'review'}">${item.direct_import ? '可直接载入' : '需整理'}</span><b>${escapeHTML(item.name)}</b></div><p>${escapeHTML(item.accession)}${item.bioproject ? ` · ${escapeHTML(item.bioproject)}` : ''} · ${item.sample_count} 个样品</p><small>${escapeHTML(item.availability)}</small><div><a href="${escapeHTML(item.url)}" target="_blank" rel="noopener">查看 MGnify ↗</a>${item.direct_import ? '<button class="import-search-result" type="button">载入为基准</button>' : ''}</div></article>`).join('') : '<div class="no-results">没有找到匹配的数据项目，可以换英文食品名重试。</div>';
+  $('paperResults').innerHTML = data.papers.length ? data.papers.map((item) => `<article class="search-result"><div class="result-heading"><span class="result-kind paper">论文</span><b>${escapeHTML(item.title)}</b></div><p>${escapeHTML(item.authors)} · ${escapeHTML(item.journal)} ${escapeHTML(item.year)}</p><small>${item.doi ? `DOI ${escapeHTML(item.doi)} · ` : ''}${escapeHTML(item.availability)}</small><div><a href="${escapeHTML(item.url)}" target="_blank" rel="noopener">查看论文 ↗</a></div></article>`).join('') : '<div class="no-results">没有找到匹配的论文记录。</div>';
+  document.querySelectorAll('.import-search-result').forEach((button) => button.addEventListener('click', loadPublicReference));
+}
+
 function renderAnalysis(result, comparison) {
   $('analysisEmpty').classList.add('hidden'); $('results').classList.remove('hidden');
   $('groupBadge').textContent = result.summary.groups.join(' · ');
@@ -232,6 +251,9 @@ $('exportButton').addEventListener('click', exportJSON); $('printButton').addEve
 $('abundanceTemplateButton').addEventListener('click', () => downloadText('abundance_template.csv', 'microbe,Sample_1,Sample_2\nLactobacillus,4200,3900\nLeuconostoc,850,930\n'));
 $('metadataTemplateButton').addEventListener('click', () => downloadText('metadata_template.csv', 'sample,group,food,batch_id,fermentation_day\nSample_1,Test,Kimchi,Batch_01,7\nSample_2,Test,Kimchi,Batch_01,7\n'));
 $('brandHome').addEventListener('click', () => showPage('home'));
+$('discoveryForm').addEventListener('submit', (event) => { event.preventDefault(); discoverPublicData($('discoveryQuery').value); });
+document.querySelectorAll('[data-search]').forEach((button) => button.addEventListener('click', () => { $('discoveryQuery').value = button.dataset.search; discoverPublicData(button.dataset.search); }));
+document.querySelectorAll('[data-result-tab]').forEach((button) => button.addEventListener('click', () => { document.querySelectorAll('.result-tab').forEach((item) => item.classList.toggle('active', item === button)); document.querySelectorAll('.result-list').forEach((view) => view.classList.toggle('active', view.dataset.resultView === button.dataset.resultTab)); }));
 $('viewSelectedReference').addEventListener('click', () => { if (state.referenceDataset?.source?.includes('MGnify')) openReferenceModal('public'); else if (state.referenceDataset?.source?.includes('合成')) openReferenceModal('lab'); else openUploadedReferenceModal(); });
 $('selectFromModal').addEventListener('click', async () => { closeReferenceModal(); await referenceCatalog[modalReferenceKey].loader(); });
 document.querySelectorAll('[data-reference-detail]').forEach((button) => button.addEventListener('click', () => openReferenceModal(button.dataset.referenceDetail)));

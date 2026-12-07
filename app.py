@@ -12,7 +12,9 @@ import os
 import pathlib
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, quote, urlparse
+from urllib.request import Request, urlopen
 
 from bioanalysis import analyze_dataset, compare_batches
 
@@ -21,6 +23,57 @@ ROOT = pathlib.Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 DATA = ROOT / "data"
 ASSETS = ROOT / "assets"
+
+
+def _official_json(url: str):
+    request = Request(url, headers={"User-Agent": "FermentScope/1.0 (course research app)"})
+    with urlopen(request, timeout=12) as response:  # noqa: S310 - fixed official hosts
+        return json.loads(response.read().decode("utf-8"))
+
+
+def discover_public_data(query: str):
+    """Search official MGnify studies and Europe PMC papers independently."""
+    encoded = quote(query)
+    result = {"query": query, "studies": [], "papers": [], "warnings": []}
+    try:
+        payload = _official_json(f"https://www.ebi.ac.uk/metagenomics/api/v1/studies?search={encoded}")
+        for entry in payload.get("data", [])[:10]:
+            attributes = entry.get("attributes", {})
+            accession = entry.get("id", "")
+            result["studies"].append({
+                "accession": accession,
+                "name": attributes.get("study-name") or attributes.get("study-abstract") or accession,
+                "abstract": attributes.get("study-abstract") or "",
+                "sample_count": attributes.get("samples-count") or 0,
+                "bioproject": attributes.get("bioproject") or "",
+                "secondary_accession": attributes.get("secondary-accession") or "",
+                "url": f"https://www.ebi.ac.uk/metagenomics/studies/{accession}",
+                "direct_import": accession == "MGYS00000276",
+                "availability": "可直接载入内置兼容丰度表" if accession == "MGYS00000276" else "可查看研究；需确认并整理兼容丰度表",
+            })
+    except (HTTPError, URLError, TimeoutError, ValueError) as exc:
+        result["warnings"].append(f"MGnify 暂时无法访问：{exc}")
+
+    try:
+        paper_query = quote(f'"{query}" AND microbiome')
+        payload = _official_json(
+            f"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={paper_query}&format=json&pageSize=8&resultType=lite"
+        )
+        for entry in payload.get("resultList", {}).get("result", []):
+            identifier = entry.get("pmid") or entry.get("pmcid") or entry.get("id", "")
+            result["papers"].append({
+                "id": identifier,
+                "title": entry.get("title") or "未命名论文",
+                "authors": entry.get("authorString") or "",
+                "journal": entry.get("journalTitle") or "",
+                "year": entry.get("pubYear") or "",
+                "doi": entry.get("doi") or "",
+                "url": f"https://europepmc.org/article/MED/{identifier}" if identifier else "https://europepmc.org/",
+                "availability": "文献记录；是否有可计算丰度表需进入论文或关联项目确认",
+            })
+    except (HTTPError, URLError, TimeoutError, ValueError) as exc:
+        result["warnings"].append(f"Europe PMC 暂时无法访问：{exc}")
+    return result
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -39,7 +92,18 @@ class RequestHandler(BaseHTTPRequestHandler):
         self._send_bytes(body, "application/json; charset=utf-8", status)
 
     def do_GET(self):  # noqa: N802 - BaseHTTPRequestHandler API
-        path = urlparse(self.path).path
+        parsed_url = urlparse(self.path)
+        path = parsed_url.path
+        if path == "/api/discover":
+            query = parse_qs(parsed_url.query).get("query", [""])[0].strip()
+            if len(query) < 2 or len(query) > 80:
+                self._send_json({"error": "请输入 2–80 个字符的食品或研究关键词"}, HTTPStatus.BAD_REQUEST)
+                return
+            try:
+                self._send_json(discover_public_data(query))
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_GATEWAY)
+            return
         if path == "/api/demo":
             try:
                 result = analyze_dataset(

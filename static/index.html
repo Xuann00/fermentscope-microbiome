@@ -55,6 +55,14 @@
               <div class="reference-actions"><button class="detail-button" data-reference-detail="lab" type="button">查看详情</button><button id="labDemoButton" class="select-reference" type="button">选择为基准</button></div>
             </article>
           </div>
+          <section class="public-discovery">
+            <div class="discovery-heading"><div><span>🔎</span><div><b>搜索更多公开研究</b><small>关联 MGnify 数据平台与 Europe PMC 论文库</small></div></div></div>
+            <form id="discoveryForm" class="discovery-search"><input id="discoveryQuery" type="search" maxlength="80" placeholder="例如：kimchi、yogurt、soy sauce" aria-label="食品或研究关键词"><button id="discoveryButton" type="submit">搜索</button></form>
+            <div class="search-chips" aria-label="常用关键词"><button type="button" data-search="kimchi">泡菜</button><button type="button" data-search="yogurt">酸奶</button><button type="button" data-search="soy sauce fermentation">酱油</button><button type="button" data-search="sourdough">酸面团</button></div>
+            <div class="availability-legend"><span><i class="importable"></i>可直接载入</span><span><i class="review"></i>需整理后使用</span><span><i class="paper"></i>仅文献参考</span></div>
+            <div id="discoveryStatus" class="discovery-status">输入关键词后，将同时查询公开微生物组项目和相关论文。</div>
+            <div id="discoveryResults" class="discovery-results hidden"><div class="result-tabs"><button class="result-tab active" data-result-tab="studies" type="button">数据项目 <span id="studyCount">0</span></button><button class="result-tab" data-result-tab="papers" type="button">相关论文 <span id="paperCount">0</span></button></div><div id="studyResults" class="result-list active" data-result-view="studies"></div><div id="paperResults" class="result-list" data-result-view="papers"></div></div>
+          </section>
           <div class="or-line"><span>没有合适的？上传实验室历史数据</span></div>
           <div class="upload-group-title"><div><b>上传自己的历史数据</b><small>两份文件在本机读取，不会上传网络</small></div></div>
           <div class="explicit-upload-grid">
