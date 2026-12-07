@@ -40,6 +40,21 @@
       <section id="dataPage" class="app-page" data-page="data" aria-labelledby="data-title">
         <div class="page-heading"><span class="eyebrow">DATA WORKSPACE</span><h1 id="data-title">把两类数据放进来</h1><p>“参考数据”是以前已经做完的；“本次数据”是你现在要分析的。两者都应是分类注释后的 CSV，不是原始 FASTQ。</p></div>
 
+        <article class="project-card">
+          <div class="block-heading"><span class="step-number">0</span><div><h2>建立本次实验记录</h2><p>这些信息会进入报告，并保存在当前浏览器</p></div></div>
+          <div class="project-fields">
+            <label><span>项目名称 *</span><input id="projectName" maxlength="60" value="发酵批次微生物组对比" placeholder="例如：泡菜第 7 天批次复核"></label>
+            <label><span>食品类型</span><input id="projectFood" maxlength="40" placeholder="例如：泡菜、酸奶"></label>
+            <label><span>批次编号</span><input id="projectBatch" maxlength="40" placeholder="例如：KIMCHI-2026-01"></label>
+            <label class="wide"><span>实验备注</span><textarea id="projectNotes" maxlength="300" rows="3" placeholder="可记录发酵时间、温度、测序平台或本次分析目的"></textarea></label>
+          </div>
+        </article>
+
+        <article class="history-card">
+          <div class="card-title"><div><h3>最近分析</h3><small>只保存结果摘要，不保存上传的原始 CSV</small></div><button id="clearHistoryButton" type="button">清空</button></div>
+          <div id="historyList" class="history-list"><p>还没有保存的分析记录。</p></div>
+        </article>
+
         <article class="data-block reference-block">
           <div class="block-heading"><span class="step-number">1</span><div><h2>选择对比基准</h2><p>从基准库选择，或上传自己的历史实验</p></div></div>
           <div class="catalog-heading"><div><b>基准数据库</b><small>当前内置 2 套数据</small></div><span>选择一套</span></div>
@@ -84,6 +99,7 @@
         </article>
 
         <details class="format-help"><summary>不知道 CSV 应该长什么样？</summary><div><p>丰度表：第一列是微生物名称，后续每列是一份样品。样品信息表：第一列是 sample。</p><div class="template-actions"><button id="abundanceTemplateButton" type="button">下载丰度表模板</button><button id="metadataTemplateButton" type="button">下载样品信息模板</button></div></div></details>
+        <article id="preflightCard" class="preflight-card hidden"><div class="card-title"><div><h3>数据预检</h3><small id="preflightSummary"></small></div><span id="preflightBadge"></span></div><div id="preflightChecks" class="preflight-checks"></div></article>
         <div class="sticky-action"><span id="status" class="status">请先准备参考数据和本次数据</span><button id="analyzeButton" class="analyze-button" disabled type="button">开始分析 <span>→</span></button></div>
       </section>
 
@@ -104,10 +120,12 @@
         <div id="reportEmpty" class="empty-state"><span>📄</span><h2>报告还没生成</h2><p>完成一次分析后，这里会自动生成可阅读、可打印的报告。</p><button data-go="data" type="button">去准备数据</button></div>
         <article id="reportPreview" class="report-preview hidden">
           <header class="report-cover"><span>FERMENTSCOPE REPORT</span><h1 id="report-title">发酵食品微生物组<br>批次对比报告</h1><p id="reportDate"></p></header>
-          <section><h2>1. 分析对象</h2><div id="reportSubject" class="report-facts"></div></section>
-          <section><h2>2. 结果摘要</h2><div id="reportSummary"></div></section>
-          <section><h2>3. 样品对比</h2><div id="reportComparisons"></div></section>
-          <section><h2>4. 方法与限制</h2><p id="reportMethod"></p><div id="reportWarnings" class="report-warning"></div></section>
+          <section><h2>1. 项目与分析对象</h2><div id="reportProject" class="report-project"></div><div id="reportSubject" class="report-facts"></div></section>
+          <section><h2>2. 数据质量与可比性</h2><div id="reportQuality"></div></section>
+          <section><h2>3. 结果摘要</h2><div id="reportSummary"></div></section>
+          <section><h2>4. 结果图表</h2><div class="report-figures"><figure><figcaption>本次样品主要分类单元平均相对丰度</figcaption><div id="reportAbundanceChart" class="bar-chart"></div></figure><figure><figcaption>本次样品 Shannon 多样性</figcaption><div id="reportDiversityChart" class="column-chart report-column-chart"></div></figure></div></section>
+          <section><h2>5. 逐样品解释</h2><div id="reportComparisons"></div></section>
+          <section><h2>6. 方法、来源与限制</h2><p id="reportMethod"></p><p id="reportSource" class="report-source"></p><div id="reportWarnings" class="report-warning"></div></section>
           <footer>本报告用于教学与研究探索，不用于食品安全合格判定、临床诊断或生产放行。</footer>
         </article>
         <div id="reportActions" class="report-actions hidden"><button id="printButton" class="primary-cta" type="button">打印或保存为 PDF</button><button id="exportButton" class="text-button" type="button">下载原始 JSON 数据</button></div>

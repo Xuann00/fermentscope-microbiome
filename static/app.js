@@ -1,7 +1,8 @@
-const state = { abundance: '', metadata: '', referenceAbundance: '', referenceMetadata: '', referenceDataset: null, result: null, comparison: null, page: 'home' };
+const state = { abundance: '', metadata: '', referenceAbundance: '', referenceMetadata: '', referenceDataset: null, result: null, comparison: null, preflight: null, page: 'home' };
 const $ = (id) => document.getElementById(id);
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
 const pageNames = { home: '首页', data: '数据工作台', analysis: '分析结果', report: '报告预览' };
+const HISTORY_KEY = 'fermentscope_analysis_history_v1';
 const guideSteps = [
   { icon: '👋', title: '这里不是检测食品合不合格', text: '它帮助你把“以前做完的微生物组数据”和“这次的新批次”放在一起，观察菌群组成与多样性变化。' },
   { icon: '🗂️', title: '第一份：以前做完的数据', text: '它是参考基准。你可以选择权威论文、演示历史数据，或者上传实验室自己积累的丰度表和样品信息。' },
@@ -61,6 +62,29 @@ function updateReadyState() {
   $('targetReady').classList.toggle('ready', targetReady);
   $('analyzeButton').disabled = !(referenceReady && targetReady);
   if (referenceReady && targetReady) setStatus('两类数据已经就绪，可以开始分析');
+  if (!(referenceReady && targetReady)) { state.preflight = null; $('preflightCard').classList.add('hidden'); }
+}
+
+function getProjectInfo() {
+  return { name: $('projectName').value.trim() || '未命名发酵实验', food: $('projectFood').value.trim(), batch: $('projectBatch').value.trim(), notes: $('projectNotes').value.trim() };
+}
+
+function preflightPayload() {
+  return { reference_abundance: state.referenceAbundance, reference_metadata: state.referenceMetadata, target_abundance: state.abundance, target_metadata: state.metadata };
+}
+
+function renderPreflight(report) {
+  state.preflight = report; $('preflightCard').classList.remove('hidden'); $('preflightBadge').textContent = report.status;
+  $('preflightBadge').className = report.warning_count ? 'warning' : (report.notice_count ? 'notice' : 'pass');
+  $('preflightSummary').textContent = `分类单元重合 ${(report.taxa_overlap_ratio * 100).toFixed(0)}% · ${report.warning_count} 项警告 · ${report.notice_count} 项提醒`;
+  $('preflightChecks').innerHTML = report.checks.map((item) => `<div class="check-item ${item.level}"><i>${item.level === 'pass' ? '✓' : item.level === 'warning' ? '!' : 'i'}</i><div><b>${escapeHTML(item.title)}</b><small>${escapeHTML(item.detail)}</small></div></div>`).join('');
+}
+
+async function runPreflight() {
+  const response = await fetch('/api/preflight', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(preflightPayload()) });
+  const report = await response.json();
+  if (!response.ok || report.error) throw new Error(report.error || '数据预检失败');
+  renderPreflight(report); return report;
 }
 
 function selectReferenceUI(cardId, name, meta) {
@@ -97,9 +121,11 @@ async function readFile(input, nameTarget) {
 
 async function analyze() {
   if (!state.abundance.trim() || !state.referenceAbundance.trim()) return;
-  setStatus('正在计算多样性、群落距离与主要变化…');
+  setStatus('正在预检数据兼容性…');
   $('analyzeButton').disabled = true;
   try {
+    const preflight = await runPreflight();
+    setStatus(preflight.warning_count ? '发现需复核项目，继续进行探索性分析…' : '预检通过，正在计算多样性和群落距离…');
     const [analysisResponse, comparisonResponse] = await Promise.all([
       fetch('/api/analyze', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ abundance: state.abundance, metadata: state.metadata }) }),
       fetch('/api/compare', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ reference_abundance: state.referenceAbundance, reference_metadata: state.referenceMetadata, target_abundance: state.abundance, target_metadata: state.metadata }) })
@@ -110,6 +136,7 @@ async function analyze() {
     result.dataset = state.referenceDataset;
     state.result = result; state.comparison = comparison;
     renderAnalysis(result, comparison); renderReport(result, comparison);
+    saveHistory();
     setStatus('分析完成，可在“分析”和“报告”页面查看');
     showPage('analysis');
   } catch (error) {
@@ -196,18 +223,26 @@ function renderAnalysis(result, comparison) {
 function comparisonRow(item) {
   const distance = (item.bray_curtis_to_reference_mean * 100).toFixed(1);
   const largest = item.largest_differences[0];
-  return `<div class="comparison-row"><div><b>${escapeHTML(item.sample)} · ${escapeHTML(item.relative_status)}</b><small>Bray-Curtis ${distance}% · Shannon ${item.shannon.toFixed(2)}</small></div><span class="difference-pill">${largest ? `${escapeHTML(largest.taxon)} ${largest.difference_pp >= 0 ? '+' : ''}${largest.difference_pp.toFixed(1)} pp` : '无明显变化'}</span></div>`;
+  const drivers = item.largest_differences.slice(0, 3).map((change) => `${change.taxon} ${change.difference_pp >= 0 ? '升高' : '降低'} ${Math.abs(change.difference_pp).toFixed(1)} 个百分点`).join('；');
+  return `<div class="comparison-row"><div><b>${escapeHTML(item.sample)} · ${escapeHTML(item.relative_status)}</b><small>Bray-Curtis ${distance}% · Shannon ${item.shannon.toFixed(2)}</small><p>${escapeHTML(drivers || '没有识别到主要变化分类单元')}</p></div><span class="difference-pill">${largest ? `${escapeHTML(largest.taxon)} ${largest.difference_pp >= 0 ? '+' : ''}${largest.difference_pp.toFixed(1)} pp` : '无明显变化'}</span></div>`;
 }
 
 function renderReport(result, comparison) {
   $('reportEmpty').classList.add('hidden'); $('reportPreview').classList.remove('hidden'); $('reportActions').classList.remove('hidden');
   $('reportDate').textContent = `生成时间：${new Date().toLocaleString('zh-CN')}`;
   const source = state.referenceDataset || { name: '用户上传的实验室历史数据', source: '本地上传' };
+  const project = getProjectInfo();
+  $('reportProject').innerHTML = `<h3>${escapeHTML(project.name)}</h3><p>${project.food ? `食品类型：${escapeHTML(project.food)}` : '食品类型：未填写'}${project.batch ? ` · 批次：${escapeHTML(project.batch)}` : ''}</p>${project.notes ? `<p>实验备注：${escapeHTML(project.notes)}</p>` : ''}`;
   $('reportSubject').innerHTML = `<div><span>参考数据</span><b>${escapeHTML(source.name || source.source)}</b></div><div><span>参考样品</span><b>${comparison.reference_sample_count} 份</b></div><div><span>本次样品</span><b>${comparison.target_sample_count} 份</b></div><div><span>分类单元</span><b>${comparison.taxa_count} 种</b></div>`;
+  const quality = comparison.compatibility || state.preflight;
+  $('reportQuality').innerHTML = quality ? `<p><b>预检结论：${escapeHTML(quality.status)}</b>。分类单元重合率 ${(quality.taxa_overlap_ratio * 100).toFixed(0)}%，发现 ${quality.warning_count} 项警告和 ${quality.notice_count} 项提醒。</p><div class="report-quality-list">${quality.checks.map((item) => `<span class="${item.level}">${item.level === 'pass' ? '✓' : item.level === 'warning' ? '!' : 'i'} ${escapeHTML(item.title)}</span>`).join('')}</div>` : '<p>未生成数据预检结果。</p>';
   const top = result.top_taxa[0];
   $('reportSummary').innerHTML = `<p>本次共分析 <b>${result.summary.sample_count}</b> 份样品。平均相对丰度最高的分类单元为 <b>${escapeHTML(top.microbe)}</b>（${top.mean_relative.toFixed(1)}%）。参考数据中识别到 <b>${comparison.independent_reference_batches}</b> 个独立批次。</p>`;
   $('reportComparisons').innerHTML = comparison.comparisons.map((item) => comparisonRow(item)).join('');
+  $('reportAbundanceChart').innerHTML = $('abundanceChart').innerHTML;
+  $('reportDiversityChart').innerHTML = $('diversityChart').innerHTML;
   $('reportMethod').textContent = `${comparison.method} ${comparison.status_method}`;
+  $('reportSource').textContent = `参考来源：${source.source || source.name}${source.doi ? `；DOI ${source.doi}` : ''}。`;
   $('reportWarnings').textContent = comparison.warnings.filter(Boolean).join(' ');
 }
 
@@ -239,8 +274,32 @@ function downloadText(filename, content, type = 'text/csv;charset=utf-8') {
 
 function exportJSON() {
   if (!state.result || !state.comparison) return;
-  downloadText(`fermentscope-data-${Date.now()}.json`, JSON.stringify({ generated_at: new Date().toISOString(), reference: state.referenceDataset, target_analysis: state.result, comparison: state.comparison }, null, 2), 'application/json;charset=utf-8');
+  downloadText(`fermentscope-data-${Date.now()}.json`, JSON.stringify({ generated_at: new Date().toISOString(), project: getProjectInfo(), reference: state.referenceDataset, preflight: state.preflight, target_analysis: state.result, comparison: state.comparison }, null, 2), 'application/json;charset=utf-8');
 }
+
+function readHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (_) { return []; } }
+
+function saveHistory() {
+  const project = getProjectInfo(); const now = new Date();
+  const entry = { id: now.getTime(), generated_at: now.toISOString(), project, reference: state.referenceDataset, result: state.result, comparison: state.comparison, preflight: state.preflight };
+  localStorage.setItem(HISTORY_KEY, JSON.stringify([entry, ...readHistory()].slice(0, 8))); renderHistory();
+}
+
+function renderHistory() {
+  const items = readHistory();
+  $('historyList').innerHTML = items.length ? items.map((item) => `<article><button class="history-open" data-history-id="${item.id}" type="button"><b>${escapeHTML(item.project?.name || '未命名实验')}</b><small>${new Date(item.generated_at).toLocaleString('zh-CN')} · ${item.result?.summary?.sample_count || 0} 个样品</small></button><button class="history-delete" data-delete-history="${item.id}" aria-label="删除记录" type="button">×</button></article>`).join('') : '<p>还没有保存的分析记录。</p>';
+  document.querySelectorAll('[data-history-id]').forEach((button) => button.addEventListener('click', () => openHistory(Number(button.dataset.historyId))));
+  document.querySelectorAll('[data-delete-history]').forEach((button) => button.addEventListener('click', () => deleteHistory(Number(button.dataset.deleteHistory))));
+}
+
+function openHistory(id) {
+  const item = readHistory().find((entry) => entry.id === id); if (!item) return;
+  state.result = item.result; state.comparison = item.comparison; state.preflight = item.preflight; state.referenceDataset = item.reference;
+  $('projectName').value = item.project?.name || ''; $('projectFood').value = item.project?.food || ''; $('projectBatch').value = item.project?.batch || ''; $('projectNotes').value = item.project?.notes || '';
+  renderAnalysis(state.result, state.comparison); renderReport(state.result, state.comparison); showPage('report');
+}
+
+function deleteHistory(id) { localStorage.setItem(HISTORY_KEY, JSON.stringify(readHistory().filter((item) => item.id !== id))); renderHistory(); }
 
 $('abundanceFile').addEventListener('change', async (event) => { state.abundance = await readFile(event.target, 'abundanceName'); updateReadyState(); });
 $('metadataFile').addEventListener('change', async (event) => { state.metadata = await readFile(event.target, 'metadataName'); updateReadyState(); });
@@ -248,6 +307,7 @@ $('referenceAbundanceFile').addEventListener('change', async (event) => { state.
 $('referenceMetadataFile').addEventListener('change', async (event) => { state.referenceMetadata = await readFile(event.target, 'referenceHint'); updateReadyState(); });
 $('analyzeButton').addEventListener('click', analyze); $('demoButton').addEventListener('click', loadPublicReference); $('labDemoButton').addEventListener('click', loadLabDemo); $('targetDemoButton').addEventListener('click', loadTargetDemo); $('quickDemoButton').addEventListener('click', quickDemo);
 $('exportButton').addEventListener('click', exportJSON); $('printButton').addEventListener('click', () => window.print());
+$('clearHistoryButton').addEventListener('click', () => { if (confirm('确定清空当前浏览器中的分析历史吗？')) { localStorage.removeItem(HISTORY_KEY); renderHistory(); } });
 $('abundanceTemplateButton').addEventListener('click', () => downloadText('abundance_template.csv', 'microbe,Sample_1,Sample_2\nLactobacillus,4200,3900\nLeuconostoc,850,930\n'));
 $('metadataTemplateButton').addEventListener('click', () => downloadText('metadata_template.csv', 'sample,group,food,batch_id,fermentation_day\nSample_1,Test,Kimchi,Batch_01,7\nSample_2,Test,Kimchi,Batch_01,7\n'));
 $('brandHome').addEventListener('click', () => showPage('home'));
@@ -264,5 +324,5 @@ document.querySelectorAll('[data-go]').forEach((button) => button.addEventListen
 document.querySelectorAll('.detail-tab').forEach((tab) => tab.addEventListener('click', () => { document.querySelectorAll('.detail-tab').forEach((item) => item.classList.toggle('active', item === tab)); document.querySelectorAll('.detail-view').forEach((view) => view.classList.toggle('active', view.dataset.view === tab.dataset.detail)); }));
 document.querySelector('.details-panel').addEventListener('toggle', (event) => { $('detailsToggle').textContent = event.target.open ? '收起' : '展开'; });
 
-updateReadyState(); showPage('home');
+updateReadyState(); renderHistory(); showPage('home');
 if (!localStorage.getItem('fermentscope_onboarding_seen')) openGuide();

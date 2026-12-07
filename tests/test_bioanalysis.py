@@ -1,6 +1,6 @@
 import unittest
 
-from bioanalysis import analyze_dataset, compare_batches
+from bioanalysis import analyze_dataset, compare_batches, inspect_compatibility
 
 
 ABUNDANCE = """microbe,R1,R2,R3
@@ -48,6 +48,17 @@ class AnalysisTests(unittest.TestCase):
     def test_insufficient_reference_does_not_classify(self):
         result = compare_batches("microbe,R1\nA,5", "sample,food\nR1,Kimchi", "microbe,T1\nA,5", "")
         self.assertEqual(result["comparisons"][0]["relative_status"], "参考不足，暂不判断")
+
+    def test_preflight_reports_compatible_data(self):
+        result = inspect_compatibility(ABUNDANCE, METADATA, TARGET, TARGET_METADATA)
+        self.assertEqual(result["status"], "适合比较")
+        self.assertEqual(result["taxa_overlap_ratio"], 1.0)
+
+    def test_preflight_flags_low_taxa_overlap(self):
+        unrelated = "microbe,T1\nAcetobacter,5\nYeast,5"
+        result = inspect_compatibility(ABUNDANCE, METADATA, unrelated, "")
+        self.assertEqual(result["status"], "需复核")
+        self.assertEqual(result["warning_count"], 1)
 
 
 if __name__ == "__main__":

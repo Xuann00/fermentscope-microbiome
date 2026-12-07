@@ -71,6 +71,77 @@ def parse_metadata(text: str, samples):
     return metadata
 
 
+def inspect_dataset(abundance_text: str, metadata_text: str, role="数据"):
+    """Return a compact, user-facing quality report after strict parsing."""
+    samples, microbes, values = parse_abundance(abundance_text)
+    metadata = parse_metadata(metadata_text, samples)
+    totals = [sum(row[index] for row in values) for index in range(len(samples))]
+    batch_ids = {item.get("batch_id", "").strip() for item in metadata.values()
+                 if item.get("batch_id", "").strip()}
+    foods = sorted({item.get("food", "").strip() for item in metadata.values()
+                    if item.get("food", "").strip()})
+    checks = [
+        {"level": "pass", "title": "丰度表结构有效", "detail": f"识别到 {len(samples)} 个样品、{len(microbes)} 个分类单元，数值均为非负数。"},
+        {"level": "pass" if metadata_text.strip() else "notice", "title": "样品信息已匹配" if metadata_text.strip() else "未提供样品信息", "detail": "metadata 中的样品与丰度表完全对应。" if metadata_text.strip() else "仍可分析，但无法检查食品类型和独立批次。"},
+    ]
+    if role == "参考数据":
+        checks.append({
+            "level": "pass" if len(batch_ids) >= 3 else "notice",
+            "title": f"识别到 {len(batch_ids)} 个独立参考批次" if batch_ids else "未识别独立参考批次",
+            "detail": "达到探索性偏离提醒所需的最低批次数。" if len(batch_ids) >= 3 else "少于 3 个独立 batch_id，只比较距离，不判断相对偏离。",
+        })
+    return {
+        "role": role,
+        "sample_count": len(samples),
+        "taxa_count": len(microbes),
+        "metadata_present": bool(metadata_text.strip()),
+        "batch_count": len(batch_ids),
+        "foods": foods,
+        "read_total_min": round(min(totals), 2),
+        "read_total_max": round(max(totals), 2),
+        "checks": checks,
+    }
+
+
+def inspect_compatibility(reference_abundance: str, reference_metadata: str,
+                          target_abundance: str, target_metadata: str):
+    """Check whether two parsed abundance matrices are reasonable to compare."""
+    reference = inspect_dataset(reference_abundance, reference_metadata, "参考数据")
+    target = inspect_dataset(target_abundance, target_metadata, "本次数据")
+    _, ref_taxa, _ = parse_abundance(reference_abundance)
+    _, target_taxa, _ = parse_abundance(target_abundance)
+    overlap = set(ref_taxa) & set(target_taxa)
+    union = set(ref_taxa) | set(target_taxa)
+    overlap_ratio = len(overlap) / len(union) if union else 0
+    food_overlap = (not reference["foods"] or not target["foods"] or
+                    bool({item.casefold() for item in reference["foods"]} &
+                         {item.casefold() for item in target["foods"]}))
+    checks = reference["checks"] + target["checks"]
+    checks.extend([
+        {
+            "level": "pass" if overlap_ratio >= 0.8 else ("notice" if overlap_ratio >= 0.5 else "warning"),
+            "title": f"分类单元重合率 {overlap_ratio * 100:.0f}%",
+            "detail": f"双方共有 {len(overlap)} 个分类单元，并集为 {len(union)} 个。建议使用相同分类层级和注释流程。",
+        },
+        {
+            "level": "pass" if food_overlap else "warning",
+            "title": "食品类型相符" if food_overlap else "食品类型不一致",
+            "detail": "metadata 未发现食品类型冲突。" if food_overlap else "参考与本次数据的 food 字段不同，结果可能不适用。",
+        },
+    ])
+    warning_count = sum(item["level"] == "warning" for item in checks)
+    notice_count = sum(item["level"] == "notice" for item in checks)
+    return {
+        "status": "需复核" if warning_count else ("基本可比" if notice_count else "适合比较"),
+        "warning_count": warning_count,
+        "notice_count": notice_count,
+        "taxa_overlap_ratio": round(overlap_ratio, 4),
+        "reference": reference,
+        "target": target,
+        "checks": checks,
+    }
+
+
 def relative_abundance(values):
     sample_totals = [sum(values[row][col] for row in range(len(values))) for col in range(len(values[0]))]
     relative = []
@@ -283,6 +354,8 @@ def compare_batches(reference_abundance: str, reference_metadata: str,
             "largest_differences": deltas[:8],
         })
 
+    compatibility = inspect_compatibility(reference_abundance, reference_metadata,
+                                          target_abundance, target_metadata)
     return {
         "reference_sample_count": len(ref_samples),
         "target_sample_count": len(target_samples),
@@ -291,6 +364,7 @@ def compare_batches(reference_abundance: str, reference_metadata: str,
         "reference_profile": [{"taxon": taxon, "mean_percent": round(centroid[index], 4)}
                               for index, taxon in enumerate(taxa)],
         "comparisons": comparisons,
+        "compatibility": compatibility,
         "warnings": [
             "结果表示与所选参考群落组成的相对差异，不是食品安全、质量合格或异常诊断。",
             "参考数据不足 3 个独立批次，无法估计可靠的批次间变异范围；结果仅用于探索。"

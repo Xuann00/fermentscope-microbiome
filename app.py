@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import Request, urlopen
 
-from bioanalysis import analyze_dataset, compare_batches
+from bioanalysis import analyze_dataset, compare_batches, inspect_compatibility
 
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -190,7 +190,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802 - BaseHTTPRequestHandler API
         path = urlparse(self.path).path
-        if path not in {"/api/analyze", "/api/compare"}:
+        if path not in {"/api/analyze", "/api/compare", "/api/preflight"}:
             self._send_json({"error": "Unknown endpoint"}, HTTPStatus.NOT_FOUND)
             return
         try:
@@ -200,7 +200,19 @@ class RequestHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(payload, dict):
                 raise ValueError("请求内容必须是 JSON 对象")
-            if path == "/api/compare":
+            if path in {"/api/compare", "/api/preflight"}:
+                fields = ["reference_abundance", "reference_metadata", "target_abundance", "target_metadata"]
+                for field in fields:
+                    if not isinstance(payload.get(field, ""), str):
+                        raise ValueError(f"{field} 必须是 CSV 文本")
+            if path == "/api/preflight":
+                result = inspect_compatibility(
+                    payload.get("reference_abundance", ""),
+                    payload.get("reference_metadata", ""),
+                    payload.get("target_abundance", ""),
+                    payload.get("target_metadata", ""),
+                )
+            elif path == "/api/compare":
                 result = compare_batches(
                     payload.get("reference_abundance", ""),
                     payload.get("reference_metadata", ""),
