@@ -41,25 +41,36 @@
         <div class="page-heading"><span class="eyebrow">DATA WORKSPACE</span><h1 id="data-title">把两类数据放进来</h1><p>“参考数据”是以前已经做完的；“本次数据”是你现在要分析的。两者都应是分类注释后的 CSV，不是原始 FASTQ。</p></div>
 
         <article class="data-block reference-block">
-          <div class="block-heading"><span class="step-number">1</span><div><h2>以前做完的数据</h2><p>作为对照基准，只需选择一种来源</p></div></div>
-          <div class="source-switch" role="group" aria-label="参考数据来源">
-            <button id="demoButton" type="button"><b>📚 权威论文</b><small>MGnify 泡菜时间序列</small></button>
-            <button id="labDemoButton" type="button"><b>🧫 演示历史</b><small>3 批合成数据</small></button>
+          <div class="block-heading"><span class="step-number">1</span><div><h2>选择对比基准</h2><p>从基准库选择，或上传自己的历史实验</p></div></div>
+          <div class="catalog-heading"><div><b>基准数据库</b><small>当前内置 2 套数据</small></div><span>选择一套</span></div>
+          <div class="reference-library">
+            <article id="publicReferenceCard" class="reference-card">
+              <div class="reference-card-top"><span class="reference-icon">📚</span><div><span class="reference-type verified">公开研究</span><h3>泡菜发酵时间序列</h3><p>MGnify · MGYS00000276</p></div></div>
+              <div class="reference-stats"><span><b>10</b>样品</span><span><b>8</b>门水平分类</span><span><b>1–29</b>发酵天</span></div>
+              <div class="reference-actions"><button class="detail-button" data-reference-detail="public" type="button">查看详情</button><button id="demoButton" class="select-reference" type="button">选择为基准</button></div>
+            </article>
+            <article id="labReferenceCard" class="reference-card">
+              <div class="reference-card-top"><span class="reference-icon">🧫</span><div><span class="reference-type synthetic">功能演示</span><h3>实验室历史三批次</h3><p>项目合成数据 · 非真实实验</p></div></div>
+              <div class="reference-stats"><span><b>6</b>样品</span><span><b>3</b>独立批次</span><span><b>8</b>分类单元</span></div>
+              <div class="reference-actions"><button class="detail-button" data-reference-detail="lab" type="button">查看详情</button><button id="labDemoButton" class="select-reference" type="button">选择为基准</button></div>
+            </article>
           </div>
-          <div class="or-line"><span>或者上传自己的历史实验</span></div>
-          <div class="upload-stack">
-            <label class="upload-tile"><span class="tile-icon">📊</span><span class="tile-copy"><b>历史丰度表</b><small>必需 · 第一列为 microbe</small><span id="referenceName" class="file-name">选择 CSV 文件</span></span><span class="chevron">›</span><input id="referenceAbundanceFile" type="file" accept=".csv,text/csv"></label>
-            <label class="upload-tile optional"><span class="tile-icon">🏷️</span><span class="tile-copy"><b>历史样品信息</b><small>推荐 · sample、food、batch_id</small><span id="referenceHint" class="file-name">选择 metadata CSV</span></span><span class="chevron">›</span><input id="referenceMetadataFile" type="file" accept=".csv,text/csv"></label>
+          <div class="or-line"><span>没有合适的？上传实验室历史数据</span></div>
+          <div class="upload-group-title"><div><b>上传自己的历史数据</b><small>两份文件在本机读取，不会上传网络</small></div></div>
+          <div class="explicit-upload-grid">
+            <label class="explicit-upload"><span>📊</span><b>上传历史丰度表</b><small id="referenceName">CSV · 必需</small><em>选择文件</em><input id="referenceAbundanceFile" type="file" accept=".csv,text/csv"></label>
+            <label class="explicit-upload optional"><span>🏷️</span><b>上传历史样品信息</b><small id="referenceHint">metadata CSV · 推荐</small><em>选择文件</em><input id="referenceMetadataFile" type="file" accept=".csv,text/csv"></label>
           </div>
           <div id="referenceReady" class="ready-strip">○ 尚未选择参考数据</div>
+          <div id="selectedReference" class="selected-reference hidden"><span>当前基准</span><b id="selectedReferenceName"></b><small id="selectedReferenceMeta"></small><button id="viewSelectedReference" type="button">查看数据概况</button></div>
         </article>
 
         <article class="data-block target-block">
           <div class="block-heading"><span class="step-number">2</span><div><h2>这次要分析的数据</h2><p>上传新批次的实验结果</p></div></div>
-          <button id="targetDemoButton" class="demo-button secondary full-button" type="button">🧪 暂时使用演示批次</button>
-          <div class="upload-stack">
-            <label class="upload-tile"><span class="tile-icon">🦠</span><span class="tile-copy"><b>本次丰度表</b><small>必需 · CSV 文件</small><span id="abundanceName" class="file-name">选择要分析的数据</span></span><span class="chevron">›</span><input id="abundanceFile" type="file" accept=".csv,text/csv"></label>
-            <label class="upload-tile optional"><span class="tile-icon">📝</span><span class="tile-copy"><b>本次样品信息</b><small>可选 · 与丰度表样品名对应</small><span id="metadataName" class="file-name">选择 metadata CSV</span></span><span class="chevron">›</span><input id="metadataFile" type="file" accept=".csv,text/csv"></label>
+          <button id="targetDemoButton" class="demo-button secondary full-button" type="button">🧪 没有文件？载入本次演示批次</button>
+          <div class="explicit-upload-grid target-uploads">
+            <label class="explicit-upload"><span>🦠</span><b>上传本次丰度表</b><small id="abundanceName">CSV · 必需</small><em>选择文件</em><input id="abundanceFile" type="file" accept=".csv,text/csv"></label>
+            <label class="explicit-upload optional"><span>📝</span><b>上传本次样品信息</b><small id="metadataName">metadata CSV · 可选</small><em>选择文件</em><input id="metadataFile" type="file" accept=".csv,text/csv"></label>
           </div>
           <div id="targetReady" class="ready-strip">○ 尚未上传本次数据</div>
         </article>
@@ -115,6 +126,10 @@
       <div class="guide-actions"><button id="previousGuideButton" class="guide-previous" type="button">上一步</button><button id="nextGuideButton" class="guide-next" type="button">下一步</button></div>
       <label class="guide-memory"><input id="rememberGuide" type="checkbox" checked> 完成后不再自动显示</label>
     </section>
+  </div>
+  <div id="referenceModal" class="reference-modal hidden" role="dialog" aria-modal="true" aria-labelledby="referenceModalTitle">
+    <div class="reference-modal-backdrop" data-close-reference></div>
+    <section class="reference-modal-card"><button class="modal-close" data-close-reference type="button">×</button><span id="referenceModalType" class="reference-type"></span><h2 id="referenceModalTitle"></h2><p id="referenceModalSource"></p><div id="referenceModalStats" class="reference-stats modal-stats"></div><h3>数据说明</h3><p id="referenceModalDescription"></p><h3>适用限制</h3><p id="referenceModalLimitation" class="modal-limitation"></p><div id="referencePreview" class="reference-preview"></div><button id="selectFromModal" class="primary-cta" type="button">选择这套基准</button></section>
   </div>
   <script src="/app.js"></script>
 </body>

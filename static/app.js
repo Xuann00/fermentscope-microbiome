@@ -9,6 +9,11 @@ const guideSteps = [
   { icon: '📄', title: '分析之后，先看结果再看报告', text: '“分析”页展示距离、菌群变化和多样性；“报告”页可直接预览，并通过打印功能保存为 PDF。偏离提醒不是食品安全结论。' }
 ];
 let guideIndex = 0;
+let modalReferenceKey = 'public';
+const referenceCatalog = {
+  public: { type: '公开研究', title: '泡菜发酵时间序列', source: 'MGnify MGYS00000276 / ENA PRJNA50815', stats: ['10 样品', '8 门水平分类', '1–29 发酵天'], description: 'Jung 等发表于 Applied and Environmental Microbiology 的泡菜宏基因组研究数据。本项目使用 MGnify 官方分类丰度表转换得到的门水平数据。', limitation: '这是单条发酵时间序列，不是多个独立生产批次。适合观察发酵轨迹，不适合建立通用异常阈值。', preview: '样品：J1、J7、J13、J16、J18、J21、J23、J25、J27、J29', loader: loadPublicReference },
+  lab: { type: '功能演示', title: '实验室历史三批次', source: '项目合成数据（非真实实验）', stats: ['6 样品', '3 独立批次', '8 分类单元'], description: '为了完整展示批次偏离提醒而制作的合成历史数据，包含三个独立 batch_id，每批两个重复样品。', limitation: '只能用于操作演示，不能作为论文研究结果或真实食品参考范围。', preview: '批次：Hist-B1、Hist-B2、Hist-B3 · 每批 2 个样品', loader: loadLabDemo }
+};
 
 function showPage(page) {
   if (!pageNames[page]) return;
@@ -58,6 +63,31 @@ function updateReadyState() {
   if (referenceReady && targetReady) setStatus('两类数据已经就绪，可以开始分析');
 }
 
+function selectReferenceUI(cardId, name, meta) {
+  document.querySelectorAll('.reference-card').forEach((card) => card.classList.toggle('selected', card.id === cardId));
+  $('selectedReference').classList.remove('hidden'); $('selectedReferenceName').textContent = name; $('selectedReferenceMeta').textContent = meta;
+}
+
+function openReferenceModal(key) {
+  modalReferenceKey = key; const item = referenceCatalog[key];
+  $('referenceModalType').textContent = item.type; $('referenceModalTitle').textContent = item.title; $('referenceModalSource').textContent = item.source;
+  $('referenceModalStats').innerHTML = item.stats.map((value) => `<span><b>${escapeHTML(value.split(' ')[0])}</b>${escapeHTML(value.split(' ').slice(1).join(' '))}</span>`).join('');
+  $('referenceModalDescription').textContent = item.description; $('referenceModalLimitation').textContent = item.limitation; $('referencePreview').textContent = item.preview;
+  $('referenceModal').classList.remove('hidden'); document.body.classList.add('modal-open');
+}
+
+function openUploadedReferenceModal() {
+  const lines = state.referenceAbundance.trim().split(/\r?\n/).filter(Boolean); const header = lines[0]?.split(',') || [];
+  $('referenceModalType').textContent = '本地上传'; $('referenceModalTitle').textContent = '实验室历史数据'; $('referenceModalSource').textContent = '数据仅在当前浏览器会话和本机服务中处理';
+  $('referenceModalStats').innerHTML = `<span><b>${Math.max(header.length - 1, 0)}</b>样品</span><span><b>${Math.max(lines.length - 1, 0)}</b>分类单元</span><span><b>${state.referenceMetadata ? '已上传' : '未上传'}</b>metadata</span>`;
+  $('referenceModalDescription').textContent = `丰度表样品：${header.slice(1, 7).join('、')}${header.length > 7 ? '…' : ''}`;
+  $('referenceModalLimitation').textContent = '请确认参考与本次数据采用相同分类层级、测序和注释流程。至少三个独立 batch_id 才会生成探索性偏离提示。';
+  $('referencePreview').textContent = `检测到 ${Math.max(lines.length - 1, 0)} 行微生物记录。`;
+  $('selectFromModal').classList.add('hidden'); $('referenceModal').classList.remove('hidden'); document.body.classList.add('modal-open');
+}
+
+function closeReferenceModal() { $('referenceModal').classList.add('hidden'); $('selectFromModal').classList.remove('hidden'); document.body.classList.remove('modal-open'); }
+
 async function readFile(input, nameTarget) {
   const file = input.files[0];
   if (!file) return '';
@@ -95,6 +125,7 @@ async function loadPublicReference() {
     state.referenceAbundance = data.abundance; state.referenceMetadata = data.metadata;
     state.referenceDataset = { ...data.dataset, limitation: '单条发酵时间序列，不代表通用正常范围或食品安全阈值。' };
     $('referenceName').textContent = 'MGnify MGYS00000276 · 10 个时间点'; $('referenceHint').textContent = '论文附带样品信息已载入';
+    selectReferenceUI('publicReferenceCard', '泡菜发酵时间序列', 'MGnify · 10 个时间点 · 公开研究');
     updateReadyState();
   } catch (error) { setStatus(error.message, true); }
 }
@@ -107,6 +138,7 @@ async function loadLabDemo() {
     state.referenceAbundance = data.abundance; state.referenceMetadata = data.metadata;
     state.referenceDataset = { ...data.dataset, limitation: '合成数据仅用于演示提醒功能，不代表真实实验结论。' };
     $('referenceName').textContent = '合成实验室历史 · 3 个独立批次'; $('referenceHint').textContent = '演示 metadata 已载入';
+    selectReferenceUI('labReferenceCard', '实验室历史三批次', '合成演示 · 6 个样品 · 3 个独立批次');
     updateReadyState();
   } catch (error) { setStatus(error.message, true); }
 }
@@ -193,13 +225,17 @@ function exportJSON() {
 
 $('abundanceFile').addEventListener('change', async (event) => { state.abundance = await readFile(event.target, 'abundanceName'); updateReadyState(); });
 $('metadataFile').addEventListener('change', async (event) => { state.metadata = await readFile(event.target, 'metadataName'); updateReadyState(); });
-$('referenceAbundanceFile').addEventListener('change', async (event) => { state.referenceAbundance = await readFile(event.target, 'referenceName'); state.referenceDataset = { name: '实验室历史数据', source: '用户本地上传', limitation: '结果取决于历史批次代表性和实验流程一致性。' }; updateReadyState(); });
+$('referenceAbundanceFile').addEventListener('change', async (event) => { state.referenceAbundance = await readFile(event.target, 'referenceName'); state.referenceDataset = { name: '实验室历史数据', source: '用户本地上传', limitation: '结果取决于历史批次代表性和实验流程一致性。' }; document.querySelectorAll('.reference-card').forEach((card) => card.classList.remove('selected')); selectReferenceUI('', '用户上传的实验室历史数据', $('referenceName').textContent); updateReadyState(); });
 $('referenceMetadataFile').addEventListener('change', async (event) => { state.referenceMetadata = await readFile(event.target, 'referenceHint'); updateReadyState(); });
 $('analyzeButton').addEventListener('click', analyze); $('demoButton').addEventListener('click', loadPublicReference); $('labDemoButton').addEventListener('click', loadLabDemo); $('targetDemoButton').addEventListener('click', loadTargetDemo); $('quickDemoButton').addEventListener('click', quickDemo);
 $('exportButton').addEventListener('click', exportJSON); $('printButton').addEventListener('click', () => window.print());
 $('abundanceTemplateButton').addEventListener('click', () => downloadText('abundance_template.csv', 'microbe,Sample_1,Sample_2\nLactobacillus,4200,3900\nLeuconostoc,850,930\n'));
 $('metadataTemplateButton').addEventListener('click', () => downloadText('metadata_template.csv', 'sample,group,food,batch_id,fermentation_day\nSample_1,Test,Kimchi,Batch_01,7\nSample_2,Test,Kimchi,Batch_01,7\n'));
 $('brandHome').addEventListener('click', () => showPage('home'));
+$('viewSelectedReference').addEventListener('click', () => { if (state.referenceDataset?.source?.includes('MGnify')) openReferenceModal('public'); else if (state.referenceDataset?.source?.includes('合成')) openReferenceModal('lab'); else openUploadedReferenceModal(); });
+$('selectFromModal').addEventListener('click', async () => { closeReferenceModal(); await referenceCatalog[modalReferenceKey].loader(); });
+document.querySelectorAll('[data-reference-detail]').forEach((button) => button.addEventListener('click', () => openReferenceModal(button.dataset.referenceDetail)));
+document.querySelectorAll('[data-close-reference]').forEach((button) => button.addEventListener('click', closeReferenceModal));
 $('guideButton').addEventListener('click', openGuide); $('skipGuideButton').addEventListener('click', () => closeGuide(true)); $('nextGuideButton').addEventListener('click', nextGuide); $('previousGuideButton').addEventListener('click', () => { if (guideIndex > 0) { guideIndex -= 1; renderGuide(); } });
 document.querySelectorAll('[data-page-target]').forEach((button) => button.addEventListener('click', () => showPage(button.dataset.pageTarget)));
 document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => showPage(button.dataset.go)));
