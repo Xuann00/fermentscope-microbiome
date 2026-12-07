@@ -10,58 +10,98 @@
 <body>
   <div class="app-shell">
     <header class="app-header">
-      <div class="brand-lockup"><div class="brand-mark">菌</div><div><strong>菌菌日记</strong><span>发酵食品的小小观察室</span></div></div>
+      <button id="brandHome" class="brand-lockup brand-button" type="button"><span class="brand-mark">菌</span><span><strong>菌菌日记</strong><small id="pageLabel">首页</small></span></button>
       <span class="local-pill"><i></i> 本地运行</span>
     </header>
 
-    <main>
-      <section id="top" class="hero-card" aria-labelledby="hero-title">
-        <div class="hero-copy"><span class="kicker">FERMENTATION NOTES · 01</span><h1 id="hero-title">今天，<br><em>菌菌们</em>在忙什么？</h1><p>把一张微生物丰度表，变成一眼就懂的小发现。</p></div>
-        <div class="food-stage" role="img" aria-label="泡菜、酸奶和活跃的发酵小气泡">
-          <span class="food-spark spark-one">✳</span><span class="food-spark spark-two">✦</span><span class="bubble bubble-one">噗</span><span class="bubble bubble-two">咕噜</span>
-          <div class="food-note note-kimchi"><span>今日发酵搭子</span><b>🥬 泡菜</b><small>酸酸脆脆进行中</small></div>
-          <div class="food-note note-yogurt"><b>🥛</b><span>酸奶</span></div>
-          <div class="jar-label">好菌<br>正在上班</div>
-          <div class="table-check"></div>
+    <main class="page-stage">
+      <section id="homePage" class="app-page active" data-page="home" aria-labelledby="hero-title">
+        <div class="hero-card">
+          <div class="hero-copy"><span class="kicker">FERMENTSCOPE</span><h1 id="hero-title">看懂一次发酵，<br><em>从菌群开始</em></h1><p>把本次实验与论文数据或历史批次放在一起，看看群落组成发生了什么变化。</p></div>
+          <div class="food-stage" aria-hidden="true"><span class="food-spark spark-one">✳</span><span class="bubble bubble-one">噗</span><div class="food-note note-kimchi"><span>今日发酵搭子</span><b>🥬 泡菜</b><small>菌群观察中</small></div><div class="food-note note-yogurt"><b>🥛</b><span>酸奶</span></div><div class="jar-label">好菌<br>上班中</div><div class="table-check"></div></div>
+          <div class="hero-sticker"><b>研究工具</b><span>不替代食品安全检测</span></div>
         </div>
-        <div class="hero-sticker"><b>小提示</b><span>这是探索工具，不是食品安全检测。</span></div>
+
+        <article class="purpose-card">
+          <span class="eyebrow">它是做什么的？</span>
+          <h2>给实验人员的批次对比助手</h2>
+          <p>你提供两套已经完成测序分类的微生物丰度数据：一套是过去做完的参考数据，一套是这次想分析的新批次。应用会比较多样性、菌群距离和变化最大的分类单元。</p>
+        </article>
+
+        <div class="flow-cards" aria-label="使用步骤">
+          <article><span>1</span><b>准备参考</b><small>论文数据或历史实验</small></article>
+          <article><span>2</span><b>上传本次实验</b><small>丰度表与样品信息</small></article>
+          <article><span>3</span><b>分析与报告</b><small>页面预览、打印 PDF</small></article>
+        </div>
+        <button class="primary-cta" data-go="data" type="button">开始一次批次对比 <span>→</span></button>
+        <button id="quickDemoButton" class="text-button" type="button">我没有数据，直接看完整演示</button>
       </section>
 
-      <section class="input-card" aria-labelledby="input-title">
-        <div class="section-intro"><span class="step-number">1</span><div><span class="eyebrow">先建立参照</span><h2 id="input-title">选择一套参考数据</h2></div></div>
-        <p class="form-note">参考数据回答“这类发酵食品通常呈现什么群落组成”。它可以来自公开论文，也可以是实验室自己积累的历史批次。</p>
-        <div class="choice-row">
-          <button id="demoButton" class="demo-button" type="button"><span>📚</span> 载入 MGnify 泡菜研究</button>
-          <button id="labDemoButton" class="demo-button lab-demo" type="button"><span>🧫</span> 载入三批次实验室演示（合成）</button>
-          <label class="mini-upload"><b>实验室经验参考</b><small>丰度 CSV</small><input id="referenceAbundanceFile" type="file" accept=".csv,text/csv"></label>
-          <label class="mini-upload"><b>参考样品信息</b><small>metadata CSV</small><input id="referenceMetadataFile" type="file" accept=".csv,text/csv"></label>
-        </div>
-        <div class="reference-status"><span id="referenceName">尚未选择参考数据</span><span id="referenceHint">建议 metadata 至少包含 sample、food、batch_id</span></div>
+      <section id="dataPage" class="app-page" data-page="data" aria-labelledby="data-title">
+        <div class="page-heading"><span class="eyebrow">DATA WORKSPACE</span><h1 id="data-title">把两类数据放进来</h1><p>“参考数据”是以前已经做完的；“本次数据”是你现在要分析的。两者都应是分类注释后的 CSV，不是原始 FASTQ。</p></div>
 
-        <div class="section-intro target-intro"><span class="step-number">2</span><div><span class="eyebrow">再放入待测批次</span><h2>准备比较对象</h2></div></div>
-        <p class="form-note">上传已经完成测序和分类注释的丰度表；本工具不直接处理 FASTQ，也不会替代实验质控。</p>
-        <button id="targetDemoButton" class="demo-button secondary" type="button"><span>🧪</span> 载入一个演示批次</button>
-        <div class="upload-stack">
-          <label class="upload-tile"><span class="tile-icon">🫙</span><span class="tile-copy"><b>待测批次丰度表</b><small>必需 · CSV 文件</small><span id="abundanceName" class="file-name">点这里选择文件</span></span><span class="chevron">›</span><input id="abundanceFile" type="file" accept=".csv,text/csv"></label>
-          <label class="upload-tile optional"><span class="tile-icon">🏷️</span><span class="tile-copy"><b>待测样品信息</b><small>可选 · food、batch_id、发酵天数等</small><span id="metadataName" class="file-name">没有也没关系</span></span><span class="chevron">›</span><input id="metadataFile" type="file" accept=".csv,text/csv"></label>
-        </div>
-        <div class="action-row"><span id="status" class="status">先载入参考数据，再上传待测批次</span><button id="analyzeButton" class="analyze-button" disabled type="button">开始对比 <span>→</span></button></div>
+        <article class="data-block reference-block">
+          <div class="block-heading"><span class="step-number">1</span><div><h2>以前做完的数据</h2><p>作为对照基准，只需选择一种来源</p></div></div>
+          <div class="source-switch" role="group" aria-label="参考数据来源">
+            <button id="demoButton" type="button"><b>📚 权威论文</b><small>MGnify 泡菜时间序列</small></button>
+            <button id="labDemoButton" type="button"><b>🧫 演示历史</b><small>3 批合成数据</small></button>
+          </div>
+          <div class="or-line"><span>或者上传自己的历史实验</span></div>
+          <div class="upload-stack">
+            <label class="upload-tile"><span class="tile-icon">📊</span><span class="tile-copy"><b>历史丰度表</b><small>必需 · 第一列为 microbe</small><span id="referenceName" class="file-name">选择 CSV 文件</span></span><span class="chevron">›</span><input id="referenceAbundanceFile" type="file" accept=".csv,text/csv"></label>
+            <label class="upload-tile optional"><span class="tile-icon">🏷️</span><span class="tile-copy"><b>历史样品信息</b><small>推荐 · sample、food、batch_id</small><span id="referenceHint" class="file-name">选择 metadata CSV</span></span><span class="chevron">›</span><input id="referenceMetadataFile" type="file" accept=".csv,text/csv"></label>
+          </div>
+          <div id="referenceReady" class="ready-strip">○ 尚未选择参考数据</div>
+        </article>
+
+        <article class="data-block target-block">
+          <div class="block-heading"><span class="step-number">2</span><div><h2>这次要分析的数据</h2><p>上传新批次的实验结果</p></div></div>
+          <button id="targetDemoButton" class="demo-button secondary full-button" type="button">🧪 暂时使用演示批次</button>
+          <div class="upload-stack">
+            <label class="upload-tile"><span class="tile-icon">🦠</span><span class="tile-copy"><b>本次丰度表</b><small>必需 · CSV 文件</small><span id="abundanceName" class="file-name">选择要分析的数据</span></span><span class="chevron">›</span><input id="abundanceFile" type="file" accept=".csv,text/csv"></label>
+            <label class="upload-tile optional"><span class="tile-icon">📝</span><span class="tile-copy"><b>本次样品信息</b><small>可选 · 与丰度表样品名对应</small><span id="metadataName" class="file-name">选择 metadata CSV</span></span><span class="chevron">›</span><input id="metadataFile" type="file" accept=".csv,text/csv"></label>
+          </div>
+          <div id="targetReady" class="ready-strip">○ 尚未上传本次数据</div>
+        </article>
+
+        <details class="format-help"><summary>不知道 CSV 应该长什么样？</summary><div><p>丰度表：第一列是微生物名称，后续每列是一份样品。样品信息表：第一列是 sample。</p><div class="template-actions"><button id="abundanceTemplateButton" type="button">下载丰度表模板</button><button id="metadataTemplateButton" type="button">下载样品信息模板</button></div></div></details>
+        <div class="sticky-action"><span id="status" class="status">请先准备参考数据和本次数据</span><button id="analyzeButton" class="analyze-button" disabled type="button">开始分析 <span>→</span></button></div>
       </section>
 
-      <section id="results" class="results hidden" aria-labelledby="results-title">
-        <div class="results-heading"><div><span class="eyebrow">3 · 发现</span><h2 id="results-title">这批样品的<br><em>小结论</em></h2></div><span id="groupBadge" class="group-badge"></span></div>
-        <aside id="sourceNote" class="source-note hidden"></aside>
-        <aside id="comparisonNote" class="comparison-note hidden"></aside>
-        <div id="insightCard" class="insight-card"></div>
-        <div id="metricGrid" class="metric-grid"></div>
-        <div id="comparisonPanel" class="comparison-panel hidden"><div class="card-title"><h3>待测批次相对参考的变化</h3><button id="exportButton" class="export-button" type="button">导出报告</button></div><div id="comparisonList"></div></div>
-        <details class="details-panel"><summary><span>🔍 详细看看菌群数据</span><b id="detailsToggle">展开</b></summary><div class="details-content"><div class="detail-tabs" role="tablist"><button class="detail-tab active" data-detail="composition" type="button">菌群构成</button><button class="detail-tab" data-detail="difference" type="button">样品差异</button><button class="detail-tab" data-detail="samples" type="button">样品明细</button></div><div class="detail-view active" data-view="composition"><div class="chart-grid"><article class="chart-card wide"><div class="card-title"><h3>主要微生物组成</h3><span>平均相对丰度</span></div><div id="abundanceChart" class="bar-chart"></div></article><article class="chart-card"><div class="card-title"><h3>样品多样性</h3><span>Shannon</span></div><div id="diversityChart" class="column-chart"></div></article></div></div><div class="detail-view" data-view="difference"><article class="chart-card"><div class="card-title"><h3>样品群落差异</h3><span id="pcoaAxis">Bray-Curtis · PCoA</span></div><div id="pcoaChart" class="pcoa-chart"></div></article></div><div class="detail-view" data-view="samples"><article class="chart-card"><div class="card-title"><h3>样品明细</h3></div><div id="sampleTable" class="table-wrap"></div></article></div></div></details>
-        <p class="privacy-note">数据只在这台电脑上处理，不会上传到服务器。</p>
+      <section id="analysisPage" class="app-page" data-page="analysis" aria-labelledby="results-title">
+        <div id="analysisEmpty" class="empty-state"><span>🔬</span><h2>还没有分析结果</h2><p>先到“数据”页放入参考数据和本次实验，再开始分析。</p><button data-go="data" type="button">去准备数据</button></div>
+        <div id="results" class="results hidden">
+          <div class="results-heading"><div><span class="eyebrow">ANALYSIS</span><h2 id="results-title">这批样品的<br><em>分析结果</em></h2></div><span id="groupBadge" class="group-badge"></span></div>
+          <aside id="sourceNote" class="source-note hidden"></aside>
+          <aside id="comparisonNote" class="comparison-note hidden"></aside>
+          <div id="insightCard" class="insight-card"></div>
+          <div id="metricGrid" class="metric-grid"></div>
+          <div id="comparisonPanel" class="comparison-panel hidden"><div class="card-title"><h3>待测批次相对参考的变化</h3><button class="export-button" data-go="report" type="button">查看报告</button></div><div id="comparisonList"></div></div>
+          <details class="details-panel"><summary><span>🔍 查看详细生物信息学结果</span><b id="detailsToggle">展开</b></summary><div class="details-content"><div class="detail-tabs"><button class="detail-tab active" data-detail="composition" type="button">菌群构成</button><button class="detail-tab" data-detail="difference" type="button">样品差异</button><button class="detail-tab" data-detail="samples" type="button">样品明细</button></div><div class="detail-view active" data-view="composition"><div class="chart-grid"><article class="chart-card"><div class="card-title"><h3>主要微生物组成</h3><span>平均相对丰度</span></div><div id="abundanceChart" class="bar-chart"></div></article><article class="chart-card"><div class="card-title"><h3>样品多样性</h3><span>Shannon</span></div><div id="diversityChart" class="column-chart"></div></article></div></div><div class="detail-view" data-view="difference"><article class="chart-card"><div class="card-title"><h3>样品群落差异</h3><span id="pcoaAxis">Bray-Curtis · PCoA</span></div><div id="pcoaChart" class="pcoa-chart"></div></article></div><div class="detail-view" data-view="samples"><article class="chart-card"><div class="card-title"><h3>样品明细</h3></div><div id="sampleTable" class="table-wrap"></div></article></div></div></details>
+        </div>
+      </section>
+
+      <section id="reportPage" class="app-page" data-page="report" aria-labelledby="report-title">
+        <div id="reportEmpty" class="empty-state"><span>📄</span><h2>报告还没生成</h2><p>完成一次分析后，这里会自动生成可阅读、可打印的报告。</p><button data-go="data" type="button">去准备数据</button></div>
+        <article id="reportPreview" class="report-preview hidden">
+          <header class="report-cover"><span>FERMENTSCOPE REPORT</span><h1 id="report-title">发酵食品微生物组<br>批次对比报告</h1><p id="reportDate"></p></header>
+          <section><h2>1. 分析对象</h2><div id="reportSubject" class="report-facts"></div></section>
+          <section><h2>2. 结果摘要</h2><div id="reportSummary"></div></section>
+          <section><h2>3. 样品对比</h2><div id="reportComparisons"></div></section>
+          <section><h2>4. 方法与限制</h2><p id="reportMethod"></p><div id="reportWarnings" class="report-warning"></div></section>
+          <footer>本报告用于教学与研究探索，不用于食品安全合格判定、临床诊断或生产放行。</footer>
+        </article>
+        <div id="reportActions" class="report-actions hidden"><button id="printButton" class="primary-cta" type="button">打印或保存为 PDF</button><button id="exportButton" class="text-button" type="button">下载原始 JSON 数据</button></div>
       </section>
     </main>
-    <footer><span>菌菌日记 · FermentScope</span><span>教学与探索用途</span></footer>
   </div>
-  <nav class="bottom-nav" aria-label="页面导航"><a class="nav-link active" href="#top" data-target="top"><span>☀️</span>发现</a><a class="nav-link" href="#input-title" data-target="input-title"><span>🫙</span>看一看</a><a class="nav-link" href="#results-title" data-target="results-title"><span>🌱</span>小发现</a></nav>
+
+  <nav class="bottom-nav" aria-label="主要页面">
+    <button class="nav-link active" data-page-target="home" type="button"><span>⌂</span><b>首页</b></button>
+    <button class="nav-link" data-page-target="data" type="button"><span>＋</span><b>数据</b></button>
+    <button class="nav-link" data-page-target="analysis" type="button"><span>⌁</span><b>分析</b></button>
+    <button class="nav-link" data-page-target="report" type="button"><span>▤</span><b>报告</b></button>
+  </nav>
   <script src="/app.js"></script>
 </body>
 </html>

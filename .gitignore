@@ -4,4 +4,6 @@ __pycache__/
 venv/
 .env
 *.log
+.edge-*/
+*-ui-check.png
 .DS_Store
